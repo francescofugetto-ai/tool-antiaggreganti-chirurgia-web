@@ -860,7 +860,7 @@ function gradini(s){
   if (s.fasa === "no" && s.p2y) return "<strong>" + maiusc(P2[s.p2y].nome) + " è l'unico antiaggregante: fermarlo lascia lo stent senza niente.</strong> Le strade della fonte sono operare così, passare all'acido acetilsalicilico" + (s.allasa ? " (qui no: è segnato come controindicato)" : "") + ", una sospensione breve o un ponte, senza prove che le confrontino" + pg("p. 3860") + ".";
   if (s.p2y === "no") return "L'acido acetilsalicilico è l'unico antiaggregante: si toglie solo come ultima misura" + pg("p. 3862") + ".";
   if (s.p2y === "clo") t = "Con il clopidogrel il gradino più leggero c'è già. ";
-  else t += "da ticagrelor o prasugrel a clopidogrel, oppure ticagrelor o prasugrel da soli" + pg("p. 3862") + "; ";
+  else t += "da ticagrelor o prasugrel a clopidogrel, oppure ticagrelor o prasugrel da soli" + pg("p. 3862") + (s.ictus || s.ict30 ? " — <strong>qui però c'è un ictus o un TIA:</strong> il prasugrel è controindicato, e il ticagrelor lo è se è stata un'emorragia intracranica" + tag("schede tecniche, 4.3") : "") + "; ";
   t += (s.p2y === "clo" ? "Se" : "poi, se") + " non basta, si può considerare di fermare il P2Y12; l'acido acetilsalicilico si toglie per ultimo" + pg("p. 3862") + ".";
   if (presto && s.p2y !== "clo") t += " <strong>Nei primi 30 giorni dopo una sindrome coronarica acuta alleggerire non è raccomandato</strong> " + cor("III", "B") + tag("ESC 2023, SCA") + ".";
   return t;
@@ -1072,6 +1072,9 @@ function disTempo(p, s){
 }
 function disEsito(p, s){
   var h = "<div class=\"esito\">" + cat(p.k, p.breve) + "</div><div class=\"sintesi\" id=\"titolo\">" + p.tit + "</div><div class=\"why\" id=\"perche\">" + p.why + "</div>", i, ult, g;
+  /* subito sotto il titolo, perché «senza fermarlo» non copra un divieto della scheda. Solo un avviso: esito e date restano (25/12/2026) */
+  if (!s.minore && (s.ictus || s.ict30) && s.p2y === "pras") h += nota("stop", "<strong>Prima dell'intervento: il prasugrel va rivisto.</strong> Dopo un ictus o un TIA la scheda lo controindica" + tag("scheda tecnica, 4.3") + ". Se ne parla adesso con il cardiologo; qui l'esito e le date contano il farmaco che prende oggi.");
+  if (!s.minore && (s.ictus || s.ict30) && s.p2y === "tica") h += nota("stop", "<strong>Prima dell'intervento: quale ictus?</strong> Se è stata un'emorragia intracranica la scheda controindica il ticagrelor" + tag("scheda tecnica, 4.3") + ", e se ne parla adesso con il cardiologo; qui l'esito e le date contano il farmaco che prende oggi.");
   for (i = 0; i < p.note.length; i++) h += nota(p.note[i][0], p.note[i][1]);
   if (s.ncNo) h += nota("stop", "<strong>Data dell'intervento non usata:</strong> " + s.ncNo + ". Si conta da oggi.");
   /* il farmaco andava già fermato */
@@ -1086,7 +1089,15 @@ function disEsito(p, s){
 function rigaF(n, che, quandoT, ripr, ren){
   return "<tr><td data-col=\"Farmaco\"><b>" + n + "</b></td><td data-col=\"Prima dell'intervento\">" + che + "</td><td data-col=\"Ultima dose\">" + quandoT + "</td><td data-col=\"Ripresa\">" + ripr + "</td><td data-col=\"Rene, per questo paziente\">" + ren + "</td></tr>";
 }
+/* dopo un ictus la data di ripresa resta, ma con la condizione davanti: solo un avviso (25/12/2026) */
+function ripresaIctus(s){
+  if (s.minore || !(s.ictus || s.ict30)) return "";
+  if (s.p2y === "pras") return "<strong>Solo se il cardiologo lo conferma: dopo un ictus o un TIA è controindicato</strong>" + tag("scheda tecnica, 4.3") + ". ";
+  if (s.p2y === "tica") return "<strong>Non dopo un'emorragia intracranica: è controindicato</strong>" + tag("scheda tecnica, 4.3") + ". ";
+  return "";
+}
 function ripresa(s){ return "Appena l'emostasi è sicura, entro 48 ore " + cor("I", "C") + pg("p. 3862") + (s.nc !== null ? ": entro il <b>" + dataTesto(s.nc + RIPRESA) + "</b>" : "") + ". CHEST 2022: entro 24 ore, alla dose di mantenimento" + pg("CHEST pp. e230, e234"); }
+var AVV_TICA = nota("stop", "<strong>Ticagrelor con un ictus o TIA in passato: conta quale.</strong> Dopo un'emorragia intracranica, spontanea o traumatica, la scheda lo controindica" + tag("scheda tecnica, 4.3") + ". A chi ha avuto un ictus ischemico non lo raccomanda per più di 12 mesi" + tag("scheda tecnica, 4.4") + ". Il TIA non lo nomina. Se continuarlo, o riprenderlo dopo l'intervento, si decide con il cardiologo.");
 function disFarm(p, s){
   var h = "", a = p.asa, b = p.p2, d, g, q, ren, o = p.x ? p.x.o : null, usa;
   if (a) {
@@ -1105,12 +1116,20 @@ function disFarm(p, s){
     else if (g.due) usa = "<b>Due date.</b> A 3 giorni: " + giorno(s, g.cor) + ". A 5 giorni: " + giorno(s, g.lun) + ". " + maiusc(g.perche);
     else usa = "Fra " + giorno(s, g.lun) + " e " + giorno(s, g.cor) + ". " + maiusc(g.perche);
     if (g) usa += ". <small class=\"muted\">ESC " + (q.esc[0] === q.esc[1] ? q.esc[0] : q.esc[0] + "–" + q.esc[1]) + " giorni" + pg("p. 3862") + ", scheda tecnica " + q.schT + ", AHA/ACC 2026 " + q.aha + pg("AHA p. e455") + "</small>";
-    h += rigaF(maiusc(q.nome), maiusc(b.che) + (g && b.c ? " " + cor(b.c, b.l) + pg(b.pag) : !g && b.pag ? pg(b.pag) : ""), usa, g ? ripresa(s) + (s.p2y === "clo" ? "" : ". La ESC non dà una dose di ripresa") : "—", q.rene);
+    h += rigaF(maiusc(q.nome), maiusc(b.che) + (g && b.c ? " " + cor(b.c, b.l) + pg(b.pag) : !g && b.pag ? pg(b.pag) : ""), usa, g ? ripresaIctus(s) + ripresa(s) + (s.p2y === "clo" ? "" : ". La ESC non dà una dose di ripresa") : "—", q.rene);
   }
-  if (!h) return "";
+  if (!h) {
+    /* nessun farmaco da toccare adesso, per esempio un rinvio: chi li prende li continua, e l'avviso serve lo stesso */
+    if (s.minore || !(s.ictus || s.ict30) || (s.p2y !== "tica" && s.p2y !== "pras")) return "";
+    return s.p2y === "pras" ? nota("stop", "<strong>Prasugrel con un ictus o TIA in passato: la scheda lo controindica</strong>" + tag("scheda tecnica, 4.3") + ". Se lo prende ancora, se ne parla adesso con il cardiologo.") : AVV_TICA;
+  }
   h = "<h3>Farmaco per farmaco</h3><table class=\"glance\" id=\"tabFarm\"><thead><tr><th>Farmaco</th><th>Prima dell'intervento</th><th>Ultima dose</th><th>Ripresa</th><th>Rene, per questo paziente</th></tr></thead><tbody>" + h + "</tbody></table>";
   if (s.fegc && s.p2y && s.p2y !== "no") h += nota("stop", "<strong>Insufficienza epatica grave:</strong> le schede di clopidogrel, ticagrelor e prasugrel la controindicano. Se il farmaco va cambiato lo decide chi lo segue, non qui.");
-  if (s.p2y === "pras" && (s.ictus || s.ict30)) h += nota("stop", "<strong>Prasugrel con un ictus o TIA in passato: la scheda lo controindica.</strong> Dopo l'intervento non si riprende senza averne parlato con il cardiologo.");
+  if (s.p2y === "pras" && (s.ictus || s.ict30)) h += nota("stop", "<strong>Prasugrel con un ictus o TIA in passato: la scheda lo controindica</strong>" + tag("scheda tecnica, 4.3") + ". Se lo prende ancora, se ne parla adesso con il cardiologo; dopo l'intervento non si riprende senza averlo fatto.");
+  /* ticagrelor: 4.3 «storia clinica di emorragia intracranica», 4.4 «per piu' di un anno non e' raccomandato» dopo un ictus ischemico. Solo un avviso: le caselle
+     non dicono quale ictus, e un'emorragia traumatica non e' chiesta. Esito e date non cambiano. Decisione del medico, 25/12/2026 */
+  if (s.p2y === "tica") h += s.ictus || s.ict30 ? AVV_TICA
+    : nota("", "<strong>Ticagrelor, prima di continuarlo o di riprenderlo:</strong> la scheda lo controindica dopo un'emorragia intracranica, anche traumatica" + tag("scheda tecnica, 4.3") + ", e a chi ha avuto un ictus ischemico non lo raccomanda per più di 12 mesi" + tag("scheda tecnica, 4.4") + ". Un'emorragia traumatica qui non è chiesta.");
   if (s.p2y === "pras" && s.eta !== null && s.eta >= 75) h += nota("", "Prasugrel dai 75 anni: in genere non raccomandato dalla scheda; alla ripresa va ridiscusso.");
   if (s.foac === "si") h += nota("", "<strong>C'è anche un anticoagulante:</strong> ore dell'ultima dose, ponte con eparina e ripresa sono nel Tool Anticoagulanti chirurgia. Le due sospensioni si decidono insieme.");
   return h;
@@ -1135,7 +1154,7 @@ function disPonte(p, s){
   h += "<table class=\"glance\" id=\"tabPonte\"><thead><tr><th>Farmaco</th><th>Dose</th><th>Tempi</th><th>Rene, per questo paziente</th><th>Attenzione</th></tr></thead><tbody>" + r + "</tbody></table>";
   h += passo("→", "<strong>Il P2Y12 si ferma prima:</strong> prasugrel al giorno −7, clopidogrel e ticagrelor al −5" + (s.p2y === "tica" ? " (con il ponte sono 5 giorni, non 3)" : "") + "; l'acido acetilsalicilico continua per tutto il tempo" + pg("Fig. 7, p. 3861") + "." + (x.se === "crit" ? " <strong>Qui però c'è un conflitto:</strong> nella chirurgia intracranica, spinale o vitreoretinica la Rec. Table 13 lo vuole fermo da almeno 7 giorni " + cor("I", "C") + pg("p. 3862") + ". Lo decide il team." : ""));
   h += passo("→", "<strong>Dopo l'intervento:</strong> clopidogrel 300 mg, poi 75 mg al giorno, quando il chirurgo giudica sicura l'emostasi" + pg("Fig. 7, p. 3861") + ". <strong>Mai durante l'infusione di cangrelor: non funziona.</strong> Si dà subito dopo lo stop; per la PCI la scheda scrive 600 mg" + tag("scheda tecnica") + ". Quale carico, lo decide il cardiologo col chirurgo.");
-  h += passo("→", "<strong>Riprendere l'infusione</strong> 4–6 ore dopo, se la via orale non è ancora possibile, è scritto nella Fig. 7" + pg("p. 3861") + "; le schede controindicano il tirofiban nelle 6 settimane dopo una chirurgia maggiore, e il cangrelor dopo una chirurgia maggiore recente che alza il rischio di sanguinamento: è la lettura più prudente, e la decisione è del team.");
+  h += passo("→", "<strong>Riprendere l'infusione</strong> 4–6 ore dopo, se la via orale non è ancora possibile, è scritto nella Fig. 7" + pg("p. 3861") + "; le schede controindicano il tirofiban nelle 6 settimane dopo una chirurgia maggiore, e il cangrelor dopo una chirurgia maggiore recente che alza il rischio di sanguinamento: è la lettura più prudente, e la decisione è del team." + (s.ictus || s.ict30 ? " <strong>Il cangrelor qui resta escluso:</strong> c'è un ictus o un TIA" + tag("scheda tecnica, 4.3") + "." : ""));
   return h;
 }
 function disAcc(p, s){
