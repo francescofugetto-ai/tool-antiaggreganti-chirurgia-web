@@ -1130,6 +1130,8 @@ function disFarm(p, s){
      non dicono quale ictus, e un'emorragia traumatica non e' chiesta. Esito e date non cambiano. Decisione del medico, 25/12/2026 */
   if (s.p2y === "tica") h += s.ictus || s.ict30 ? AVV_TICA
     : nota("", "<strong>Ticagrelor, prima di continuarlo o di riprenderlo:</strong> la scheda lo controindica dopo un'emorragia intracranica, anche traumatica" + tag("scheda tecnica, 4.3") + ", e a chi ha avuto un ictus ischemico non lo raccomanda per più di 12 mesi" + tag("scheda tecnica, 4.4") + ". Un'emorragia traumatica qui non è chiesta.");
+  /* stessa regola negli altri strumenti (decisione del medico, 26/12/2026): la scheda del prasugrel nomina ictus e TIA; l'emorragia intracranica, di qualunque tipo, la ESC 2017 e la ESC 2023 */
+  if (s.p2y === "pras" && !(s.ictus || s.ict30)) h += nota("", "<strong>Prasugrel, prima di continuarlo o di riprenderlo:</strong> non si dà dopo un ictus o un TIA" + tag("scheda tecnica, 4.3") + ", né dopo un'emorragia intracranica di qualunque tipo" + pg("ESC 2017 sulla DAPT, p. 225 · ESC 2023 sul diabete, p. 4079") + ". Un'emorragia traumatica qui non è chiesta.");
   if (s.p2y === "pras" && s.eta !== null && s.eta >= 75) h += nota("", "Prasugrel dai 75 anni: in genere non raccomandato dalla scheda; alla ripresa va ridiscusso.");
   if (s.foac === "si") h += nota("", "<strong>C'è anche un anticoagulante:</strong> ore dell'ultima dose, ponte con eparina e ripresa sono nel Tool Anticoagulanti chirurgia. Le due sospensioni si decidono insieme.");
   return h;
